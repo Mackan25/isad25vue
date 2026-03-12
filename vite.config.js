@@ -4,7 +4,10 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 export default defineConfig({
-  base: '/isad25vue/',  // lägg till denna rad
+  base: '/isad25vue/',
+  build: {
+    outDir: 'docs'
+  },
   plugins: [
     vue(),
     vueDevTools(),
