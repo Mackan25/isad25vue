@@ -16,6 +16,12 @@
             <div v-if="item.ingredients && item.ingredients.length" class="ingredient-list">
               <small>Ingredients: {{ item.ingredients.join(', ') }}</small>
             </div>
+            <div v-if="item.specials && item.specials.length" class="ingredient-list">
+              <small>Specials: {{ item.specials.join(', ') }}</small>
+            </div>
+            <div v-if="item.extras && item.extras.length" class="ingredient-list">
+              <small>Extras: {{ item.extras.join(', ') }}</small>
+            </div>
           </div>
           <div class="item-quantity">
             <button @click="decrementItem(index)">-</button>
@@ -23,36 +29,38 @@
             <button @click="incrementItem(index)">+</button>
           </div>
           <div class="item-actions">
-            <button class="edit-btn" @click="startEdit(index)">Edit</button>
-            <button class="remove-btn" @click="removeItem(index)">Remove</button>
-          </div>
-
-          <div v-if="editingIndex === index" class="edit-panel">
-            <h4>Edit Ingredients</h4>
-            <div class="ingredients">
-              <label v-for="(ing, i) in editedIngredients" :key="i" class="ingredient-checkbox">
-                <input type="checkbox" v-model="editedIngredientsChecked[i]" />
-                <span>{{ ing }}</span>
-              </label>
-            </div>
-            <div class="edit-buttons">
-              <button class="save-btn" @click="saveEdit(index)">Save</button>
-              <button class="cancel-btn" @click="cancelEdit">Cancel</button>
-            </div>
+            <button class="edit-btn" @click="editItem(index)">Edit</button>
+            <button class="remove-btn" @click="requestRemove(index)">Remove</button>
           </div>
         </div>
       </div>
       <div class="cart-summary">
-        <h3>Total: {{ cartTotal }}</h3>
-        <button class="checkout-btn" @click="handleCheckout">Checkout & Pay</button>
-        <button class="continue-shopping-btn" @click="goToMenu">Continue Shopping</button>
+        <h3>Total: {{ cartTotal }}kr</h3>
+        <div class="cart-summary-actions">
+          <button class="clear-cart-btn" @click="clearCart">Clear Cart</button>
+          <div class="primary-actions">
+            <button class="continue-shopping-btn" @click="goToMenu">Continue Shopping</button>
+            <button class="checkout-btn" @click="handleCheckout">Checkout & Pay</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="pendingRemoveIndex !== null" class="confirm-backdrop" @click.self="cancelRemove">
+      <div class="confirm-dialog">
+        <h3>Are you sure?</h3>
+        <p>This will remove all the items of this type from your cart.</p>
+        <div class="confirm-actions">
+          <button class="confirm-remove-btn" @click="confirmRemove">Yes, remove</button>
+          <button class="cancel-remove-btn" @click="cancelRemove">No, keep item(s)</button>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
   items: {
@@ -61,15 +69,10 @@ const props = defineProps({
   }
 });
 
-import { ref } from 'vue';
-
-const emit = defineEmits(['update', 'navigate']);
+const emit = defineEmits(['update', 'navigate', 'edit-item']);
 
 const cart = computed(() => props.items);
-
-const editingIndex = ref(-1);
-const editedIngredients = ref([]);
-const editedIngredientsChecked = ref([]);
+const pendingRemoveIndex = ref(null);
 
 const cartTotal = computed(() => {
   return cart.value.reduce((total, item) => {
@@ -89,8 +92,23 @@ const decrementItem = (index) => {
   }
 };
 
-const removeItem = (index) => {
-  emit('update', { index, action: 'remove' });
+const requestRemove = (index) => {
+  pendingRemoveIndex.value = index;
+};
+
+const editItem = (index) => {
+  emit('edit-item', index);
+};
+
+const confirmRemove = () => {
+  if (pendingRemoveIndex.value !== null) {
+    emit('update', { index: pendingRemoveIndex.value, action: 'remove' });
+  }
+  pendingRemoveIndex.value = null;
+};
+
+const cancelRemove = () => {
+  pendingRemoveIndex.value = null;
 };
 
 const goToMenu = () => {
@@ -101,24 +119,8 @@ const handleCheckout = () => {
   emit('navigate', 'checkout');
 };
 
-const startEdit = (index) => {
-  const item = cart.value[index];
-  editingIndex.value = index;
-  editedIngredients.value = item.ingredients ? [...item.ingredients] : [];
-  editedIngredientsChecked.value = editedIngredients.value.map(() => true);
-};
-
-const cancelEdit = () => {
-  editingIndex.value = -1;
-  editedIngredients.value = [];
-  editedIngredientsChecked.value = [];
-};
-
-const saveEdit = (index) => {
-  // Build new ingredients list from checked items
-  const newIngredients = editedIngredients.value.filter((_, i) => editedIngredientsChecked.value[i]);
-  emit('update', { index, action: 'edit-ingredients', ingredients: newIngredients });
-  cancelEdit();
+const clearCart = () => {
+  emit('update', { action: 'clear' });
 };
 </script>
 
@@ -196,11 +198,6 @@ const saveEdit = (index) => {
   align-items: start;
 }
 
-.cart-item > .edit-panel {
-  grid-column: 1 / -1;
-  margin-top: 12px;
-}
-
 .cart-item > .item-actions {
   display: flex;
   gap: 8px;
@@ -272,21 +269,6 @@ const saveEdit = (index) => {
   margin-top: 12px;
 }
 
-.edit-btn {
-  background-color: #1890ff;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  font-size: 14px;
-}
-
-.edit-btn:hover {
-  background-color: #0050b3;
-}
-
 .remove-btn {
   background-color: #ff6b6b;
   color: white;
@@ -301,76 +283,18 @@ const saveEdit = (index) => {
   background-color: #ff5252;
 }
 
-.edit-panel {
-  width: 100%;
-  margin-top: 16px;
-  padding: 16px;
+.edit-btn {
   background-color: #333;
-  border-radius: 8px;
+  color: white;
   border: 1px solid #555;
-}
-
-.edit-panel h4 {
-  margin: 0 0 12px 0;
-  color: white;
-  font-size: 16px;
-}
-
-.ingredients {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.ingredient-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  color: #ccc;
-  font-size: 14px;
-}
-
-.ingredient-checkbox input[type="checkbox"] {
-  cursor: pointer;
-  width: 16px;
-  height: 16px;
-}
-
-.edit-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.save-btn {
-  background-color: #52c41a;
-  color: white;
-  border: none;
   padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.2s ease;
-  font-size: 14px;
 }
 
-.save-btn:hover {
-  background-color: #45a017;
-}
-
-.cancel-btn {
-  background-color: #ff6b6b;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  font-size: 14px;
-}
-
-.cancel-btn:hover {
-  background-color: #ff5252;
+.edit-btn:hover {
+  background-color: #444;
 }
 
 .cart-summary {
@@ -387,6 +311,18 @@ const saveEdit = (index) => {
   color: #ff6b6b;
 }
 
+.cart-summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.primary-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .checkout-btn {
   background-color: #52c41a;
   color: white;
@@ -395,7 +331,6 @@ const saveEdit = (index) => {
   font-size: 16px;
   border-radius: 8px;
   cursor: pointer;
-  margin-right: 12px;
   transition: background-color 0.3s ease;
   font-weight: bold;
 }
@@ -417,5 +352,73 @@ const saveEdit = (index) => {
 
 .continue-shopping-btn:hover {
   background-color: #444;
+}
+
+.clear-cart-btn {
+  background-color: transparent;
+  color: #ddd;
+  border: 1px solid #666;
+  padding: 10px 20px;
+  font-size: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.clear-cart-btn:hover {
+  background-color: #3a3a3a;
+  color: #fff;
+}
+
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.confirm-dialog {
+  width: 320px;
+  background-color: #2a2a2a;
+  border: 1px solid #555;
+  border-radius: 10px;
+  padding: 20px;
+  color: white;
+}
+
+.confirm-dialog h3 {
+  margin: 0 0 10px 0;
+}
+
+.confirm-dialog p {
+  margin: 0 0 16px 0;
+  color: #ddd;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.confirm-remove-btn {
+  background-color: #ff6b6b;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cancel-remove-btn {
+  background-color: #333;
+  color: white;
+  border: 1px solid #555;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
 }
 </style>

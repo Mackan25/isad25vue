@@ -5,6 +5,7 @@
       <a href="#" @click.prevent="navigate('home')" class="nav-link">Home</a>
       <a href="#" @click.prevent="navigate('menu')" class="nav-link">Menu</a>
       <a href="#" @click.prevent="navigate('cart')" class="nav-link">Cart</a>
+      <a href="#" @click.prevent="navigate('contact')" class="nav-link">Contact</a>
     </nav>
   </div>
 </template>

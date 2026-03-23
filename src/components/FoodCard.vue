@@ -1,10 +1,9 @@
 <template>
-  <div class="food-card">
+  <div class="food-card" @click="selectItem">
     <img v-if="image" :src="image" :alt="title" class="food-img" />
     <h2>{{ title }}</h2>
     <p>{{ description }}</p>
     <p class="price" v-if="price">Price: {{ price }}</p>
-    <button class="add-cart-btn" @click="addToCart">Add to Cart</button>
   </div>
 </template>
 
@@ -17,10 +16,10 @@ const props = defineProps({
   ingredients: Array
 });
 
-const emit = defineEmits(['add-to-cart']);
+const emit = defineEmits(['select-item']);
 
-const addToCart = () => {
-  emit('add-to-cart', {
+const selectItem = () => {
+  emit('select-item', {
     title: props.title,
     description: props.description,
     image: props.image,
@@ -43,6 +42,7 @@ const addToCart = () => {
   margin: 8px;
   display: flex;
   flex-direction: column;
+  cursor: pointer;
 }
 
 .food-img {
@@ -57,20 +57,5 @@ const addToCart = () => {
   margin: 8px 0;
 }
 
-.add-cart-btn {
-  background-color: #ff6b6b;
-  color: white;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
-  transition: background-color 0.3s ease;
-  margin-top: auto;
-}
 
-.add-cart-btn:hover {
-  background-color: #ff5252;
-}
 </style>

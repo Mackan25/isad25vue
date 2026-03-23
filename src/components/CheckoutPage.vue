@@ -8,8 +8,8 @@
         <label class="option-card" :class="{ selected: deliveryMethod === 'pickup' }">
           <input type="radio" v-model="deliveryMethod" value="pickup" />
           <div class="option-content">
-            <h3>🏪 Pickup</h3>
-            <p>Pick up your order at our store</p>
+            <h3>Pickup</h3>
+            <p>Pick up your order at Storgatan 12, Karlstad</p>
             <p class="time">Ready in 30 minutes</p>
           </div>
         </label>
@@ -17,7 +17,7 @@
         <label class="option-card" :class="{ selected: deliveryMethod === 'delivery' }">
           <input type="radio" v-model="deliveryMethod" value="delivery" />
           <div class="option-content">
-            <h3>🚗 Delivery</h3>
+            <h3>Home Delivery</h3>
             <p>Get your order delivered to your home</p>
             <p class="time">Delivery in 45 minutes</p>
           </div>
@@ -28,11 +28,13 @@
         <h3>Delivery Address</h3>
         <div class="form-group">
           <label>Street Address</label>
-          <input v-model="address" type="text" placeholder="Enter your street address" />
+          <input v-model="address" type="text" placeholder="Enter your street address" :class="{ 'input-error': errors.address }" />
+          <span v-if="errors.address" class="error-msg">{{ errors.address }}</span>
         </div>
         <div class="form-group">
           <label>Phone Number</label>
-          <input v-model="phone" type="tel" placeholder="Enter your phone number" />
+          <input v-model="phone" type="tel" placeholder="Enter your phone number" :class="{ 'input-error': errors.phone }" />
+          <span v-if="errors.phone" class="error-msg">{{ errors.phone }}</span>
         </div>
       </div>
 
@@ -41,17 +43,75 @@
         <textarea v-model="instructions" placeholder="Add any special requests..." rows="3"></textarea>
       </div>
 
+      <div class="payment-section">
+        <h3>Payment Method</h3>
+        <div class="options">
+          <label class="option-card" :class="{ selected: paymentMethod === 'card' }">
+            <input type="radio" v-model="paymentMethod" value="card" />
+            <div class="option-content">
+              <h3>Card</h3>
+              <p>Pay with debit or credit card</p>
+            </div>
+          </label>
+          <label class="option-card" :class="{ selected: paymentMethod === 'swish' }">
+            <input type="radio" v-model="paymentMethod" value="swish" />
+            <div class="option-content">
+              <h3>Swish</h3>
+              <p>Pay instantly with Swish</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div v-if="paymentMethod === 'card'" class="delivery-form">
+        <h3>Card Details</h3>
+        <div class="form-group">
+          <label>Cardholder Name</label>
+          <input v-model="cardholderName" type="text" placeholder="Name on card" :class="{ 'input-error': errors.cardholderName }" />
+          <span v-if="errors.cardholderName" class="error-msg">{{ errors.cardholderName }}</span>
+        </div>
+        <div class="form-group">
+          <label>Card Number</label>
+          <input v-model="cardNumber" type="text" inputmode="numeric" placeholder="1234 5678 9012 3456" :class="{ 'input-error': errors.cardNumber }" />
+          <span v-if="errors.cardNumber" class="error-msg">{{ errors.cardNumber }}</span>
+        </div>
+        <div class="card-row">
+          <div class="form-group">
+            <label>Expiry Date</label>
+            <input v-model="expiryDate" type="text" placeholder="MM/YY" :class="{ 'input-error': errors.expiryDate }" />
+            <span v-if="errors.expiryDate" class="error-msg">{{ errors.expiryDate }}</span>
+          </div>
+          <div class="form-group">
+            <label>CVC</label>
+            <input v-model="cvc" type="text" inputmode="numeric" placeholder="123" :class="{ 'input-error': errors.cvc }" />
+            <span v-if="errors.cvc" class="error-msg">{{ errors.cvc }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="paymentMethod === 'swish'" class="delivery-form">
+        <h3>Swish Details</h3>
+        <div class="form-group">
+          <label>Swish Phone Number</label>
+          <input v-model="swishPhone" type="tel" inputmode="numeric" placeholder="07X XXX XX XX" :class="{ 'input-error': errors.swishPhone }" />
+          <span v-if="errors.swishPhone" class="error-msg">{{ errors.swishPhone }}</span>
+        </div>
+      </div>
+
       <div class="order-summary">
         <h3>Order Summary</h3>
-        <p v-if="cartItems.length > 0">
-          <strong>Items: {{ cartItems.length }}</strong><br />
-          <strong>Total: ${{ cartTotal }}</strong>
-        </p>
+        <ul v-if="cartItems.length > 0" class="summary-list">
+          <li v-for="(item, index) in cartItems" :key="`${item.title}-${index}`">
+            {{ item.quantity || 1 }}x {{ item.title }}
+          </li>
+        </ul>
+        <p v-else>No items in cart.</p>
+        <p><strong>Total: {{ cartTotal }}kr</strong></p>
       </div>
 
       <div class="actions">
-        <button class="confirm-btn" @click="confirmOrder">Confirm Order</button>
-        <button class="back-btn" @click="goBack">Go Back</button>
+        <button type="button" class="confirm-btn" @click="confirmOrder">Confirm Order</button>
+        <button type="button" class="back-btn" @click="goBack">Go Back</button>
       </div>
     </div>
   </div>
@@ -73,6 +133,36 @@ const deliveryMethod = ref('pickup');
 const address = ref('');
 const phone = ref('');
 const instructions = ref('');
+const paymentMethod = ref('card');
+const cardholderName = ref('');
+const cardNumber = ref('');
+const expiryDate = ref('');
+const cvc = ref('');
+const swishPhone = ref('');
+const errors = ref({});
+
+const validate = () => {
+  const e = {};
+
+  if (deliveryMethod.value === 'delivery') {
+    if (!address.value.trim()) e.address = 'Street address is required.';
+    if (!phone.value.trim()) e.phone = 'Phone number is required.';
+  }
+
+  if (paymentMethod.value === 'card') {
+    if (!cardholderName.value.trim()) e.cardholderName = 'Cardholder name is required.';
+    if (!cardNumber.value.trim()) e.cardNumber = 'Card number is required.';
+    if (!expiryDate.value.trim()) e.expiryDate = 'Expiry date is required.';
+    if (!cvc.value.trim()) e.cvc = 'CVC is required.';
+  }
+
+  if (paymentMethod.value === 'swish') {
+    if (!swishPhone.value.trim()) e.swishPhone = 'Swish phone number is required.';
+  }
+
+  errors.value = e;
+  return Object.keys(e).length === 0;
+};
 
 const cartItems = computed(() => props.items);
 
@@ -84,17 +174,25 @@ const cartTotal = computed(() => {
 });
 
 const confirmOrder = () => {
+  if (!validate()) return;
+
+  const trimmedInstructions = instructions.value.trim();
+
   const orderData = {
     deliveryMethod: deliveryMethod.value,
     address: deliveryMethod.value === 'delivery' ? address.value : null,
     phone: deliveryMethod.value === 'delivery' ? phone.value : null,
-    instructions: instructions.value,
+    paymentMethod: paymentMethod.value,
     items: cartItems.value,
     total: cartTotal.value
   };
+
+  if (trimmedInstructions) {
+    orderData.instructions = trimmedInstructions;
+  }
   
   emit('confirm', orderData);
-  location.reload();
+  emit('navigate', 'confirmation');
 };
 
 const goBack = () => {
@@ -149,13 +247,13 @@ const goBack = () => {
 }
 
 .option-card:hover {
-  border-color: #ff6b6b;
+  border-color: #52c41a;
   background-color: #2a2a2a;
 }
 
 .option-card.selected {
-  border-color: #ff6b6b;
-  background-color: rgba(255, 107, 107, 0.1);
+  border-color: #52c41a;
+  background-color: rgba(82, 196, 26, 0.1);
 }
 
 .option-card input[type="radio"] {
@@ -181,9 +279,18 @@ const goBack = () => {
 }
 
 .option-content p.time {
-  color: #ff6b6b;
+  color: #96b7ff;
   font-weight: bold;
   font-size: 12px;
+}
+
+.payment-section {
+  margin-bottom: 24px;
+}
+
+.payment-section h3 {
+  margin: 0 0 12px 0;
+  font-size: 18px;
 }
 
 .delivery-form {
@@ -196,6 +303,12 @@ const goBack = () => {
 .delivery-form h3 {
   margin: 0 0 16px 0;
   font-size: 18px;
+}
+
+.card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .form-group {
@@ -212,6 +325,7 @@ const goBack = () => {
 .form-group input,
 .form-group textarea {
   width: 100%;
+  box-sizing: border-box;
   padding: 12px;
   background-color: #333;
   color: white;
@@ -219,6 +333,11 @@ const goBack = () => {
   border-radius: 4px;
   font-family: inherit;
   font-size: 14px;
+}
+
+.form-group textarea {
+  height: 96px;
+  resize: none;
 }
 
 .form-group input:focus,
@@ -231,6 +350,18 @@ const goBack = () => {
 .form-group input::placeholder,
 .form-group textarea::placeholder {
   color: #999;
+}
+
+.input-error {
+  border-color: #ff6b6b !important;
+  background-color: rgba(255, 107, 107, 0.08) !important;
+}
+
+.error-msg {
+  display: block;
+  margin-top: 4px;
+  color: #ff6b6b;
+  font-size: 12px;
 }
 
 .order-summary {
@@ -249,6 +380,16 @@ const goBack = () => {
   margin: 0;
   color: #ff6b6b;
   font-weight: bold;
+}
+
+.summary-list {
+  margin: 0 0 12px 0;
+  padding-left: 18px;
+  color: #ddd;
+}
+
+.summary-list li {
+  margin-bottom: 6px;
 }
 
 .actions {

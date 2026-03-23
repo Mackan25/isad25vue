@@ -1,8 +1,15 @@
 <template>
   <header class="header">
     <div class="header-content">
-      <h1 class="title">{{ title }}</h1>
+      <h1 class="title" @click="goHome">{{ title }}</h1>
       <div class="header-buttons">
+        <span v-if="userEmail" class="user-email">Logged in as{{ userEmail }}</span>
+        <button class="login-btn" @click="goToLogin" title="Login">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path>
+          </svg>
+        </button>
         <button class="cart-btn" @click="toggleCart" title="Shopping Cart">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="9" cy="21" r="1"></circle>
@@ -22,8 +29,6 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-
 const props = defineProps({
   title: {
     type: String,
@@ -32,21 +37,34 @@ const props = defineProps({
   cartCount: {
     type: Number,
     default: 0
+  },
+  menuOpen: {
+    type: Boolean,
+    default: false
+  },
+  userEmail: {
+    type: String,
+    default: ''
   }
 });
 
-const menuOpen = ref(false);
-
 const toggleMenu = () => {
-  menuOpen.value = !menuOpen.value;
-  emit('toggle', menuOpen.value);
+  emit('toggle', !props.menuOpen);
 };
 
 const toggleCart = () => {
   emit('cart-click');
 };
 
-const emit = defineEmits(['toggle', 'cart-click']);
+const goHome = () => {
+  emit('home-click');
+};
+
+const goToLogin = () => {
+  emit('login-click');
+};
+
+const emit = defineEmits(['toggle', 'cart-click', 'home-click', 'login-click']);
 </script>
 
 <style scoped>
@@ -55,7 +73,10 @@ const emit = defineEmits(['toggle', 'cart-click']);
   color: white;
   padding: 16px 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 10;
 }
 
@@ -72,12 +93,42 @@ const emit = defineEmits(['toggle', 'cart-click']);
   margin: 0;
   font-size: 24px;
   font-weight: bold;
+  cursor: pointer;
+}
+
+.title:hover {
+  opacity: 0.9;
 }
 
 .header-buttons {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.user-email {
+  color: #ddd;
+  font-size: 14px;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.login-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: white;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: opacity 0.2s ease;
+}
+
+.login-btn:hover {
+  opacity: 0.8;
 }
 
 .cart-btn {
@@ -132,14 +183,10 @@ const emit = defineEmits(['toggle', 'cart-click']);
 }
 
 .hamburger.active span:nth-child(1) {
-  transform: rotate(45deg) translate(10px, 10px);
-}
-
-.hamburger.active span:nth-child(2) {
-  opacity: 0;
+  transform: rotate(-20deg);
 }
 
 .hamburger.active span:nth-child(3) {
-  transform: rotate(-45deg) translate(7px, -7px);
+  transform: rotate(20deg);
 }
 </style>
