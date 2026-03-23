@@ -8,11 +8,17 @@
         <p><strong>Phone:</strong> +46 8 123 45 67</p>
         <p><strong>Address:</strong> Storgatan 12, Karlstad</p>
       </div>
+      <button class="back-btn" @click="goBack">Go Back</button>
     </div>
   </div>
 </template>
 
 <script setup>
+const emit = defineEmits(['go-back']);
+
+const goBack = () => {
+  emit('go-back');
+};
 </script>
 
 <style scoped>
@@ -47,5 +53,21 @@
 .contact-details p {
   margin: 0 0 10px 0;
   font-size: 16px;
+}
+
+.back-btn {
+  margin-top: 16px;
+  background-color: #333;
+  color: white;
+  border: 1px solid #555;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+}
+
+.back-btn:hover {
+  background-color: #444;
 }
 </style>

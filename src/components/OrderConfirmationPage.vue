@@ -1,12 +1,19 @@
 <template>
   <div class="confirmation-page">
     <div class="confirmation-content">
-      <h2>Order Confirmed</h2>
+      <h2>Order Confirmed!</h2>
+      <p class="order-code">Order code: #{{ orderCode }}</p>
       <p>Thank you for your order! We have received it.</p>
 
       <div class="summary" v-if="order">
         <p><strong>Delivery type:</strong> {{ deliveryTypeLabel }}</p>
-        <p><strong>Items:</strong> {{ itemCount }}</p>
+        <p><strong>Estimated time:</strong> {{ deliveryTimeLabel }}</p>
+        <p><strong>Items:</strong></p>
+        <ul class="summary-list" v-if="order.items?.length">
+          <li v-for="(item, index) in order.items" :key="`${item.title}-${index}`">
+            {{ item.quantity || 1 }}x {{ item.title }}
+          </li>
+        </ul>
         <p><strong>Total:</strong> {{ order.total }}kr</p>
         <p v-if="order.instructions"><strong>Special request:</strong> "{{ order.instructions }}"</p>
       </div>
@@ -28,14 +35,28 @@ const props = defineProps({
 
 const emit = defineEmits(['navigate']);
 
-const itemCount = computed(() => {
-  if (!props.order?.items) return 0;
-  return props.order.items.reduce((total, item) => total + (item.quantity || 0), 0);
-});
+const generateOrderCode = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+
+  for (let index = 0; index < 8; index++) {
+    const randomIndex = Math.floor(Math.random() * chars.length);
+    code += chars[randomIndex];
+  }
+
+  return code;
+};
+
+const orderCode = generateOrderCode();
 
 const deliveryTypeLabel = computed(() => {
   if (!props.order?.deliveryMethod) return '';
   return props.order.deliveryMethod === 'delivery' ? 'Home delivery' : props.order.deliveryMethod;
+});
+
+const deliveryTimeLabel = computed(() => {
+  if (!props.order?.deliveryMethod) return '';
+  return props.order.deliveryMethod === 'delivery' ? '45 minutes' : '30 minutes';
 });
 
 const goHome = () => {
@@ -73,6 +94,14 @@ const goHome = () => {
   color: #ddd;
 }
 
+.order-code {
+  margin: 0 0 12px 0;
+  color: #ff6b6b;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
 .summary {
   background-color: #2a2a2a;
   border-radius: 8px;
@@ -87,6 +116,15 @@ const goHome = () => {
 
 .summary p:last-child {
   margin-bottom: 0;
+}
+
+.summary-list {
+  margin: 0 0 10px 18px;
+  padding: 0;
+}
+
+.summary-list li {
+  margin-bottom: 6px;
 }
 
 .home-btn {

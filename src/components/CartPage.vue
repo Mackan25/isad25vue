@@ -16,6 +16,12 @@
             <div v-if="item.ingredients && item.ingredients.length" class="ingredient-list">
               <small>Ingredients: {{ item.ingredients.join(', ') }}</small>
             </div>
+            <div v-if="item.specials && item.specials.length" class="ingredient-list">
+              <small>Specials: {{ item.specials.join(', ') }}</small>
+            </div>
+            <div v-if="item.extras && item.extras.length" class="ingredient-list">
+              <small>Extras: {{ item.extras.join(', ') }}</small>
+            </div>
           </div>
           <div class="item-quantity">
             <button @click="decrementItem(index)">-</button>
@@ -23,14 +29,20 @@
             <button @click="incrementItem(index)">+</button>
           </div>
           <div class="item-actions">
+            <button class="edit-btn" @click="editItem(index)">Edit</button>
             <button class="remove-btn" @click="requestRemove(index)">Remove</button>
           </div>
         </div>
       </div>
       <div class="cart-summary">
-        <h3>Total: {{ cartTotal }}</h3>
-        <button class="checkout-btn" @click="handleCheckout">Checkout & Pay</button>
-        <button class="continue-shopping-btn" @click="goToMenu">Continue Shopping</button>
+        <h3>Total: {{ cartTotal }}kr</h3>
+        <div class="cart-summary-actions">
+          <button class="clear-cart-btn" @click="clearCart">Clear Cart</button>
+          <div class="primary-actions">
+            <button class="continue-shopping-btn" @click="goToMenu">Continue Shopping</button>
+            <button class="checkout-btn" @click="handleCheckout">Checkout & Pay</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -57,7 +69,7 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['update', 'navigate']);
+const emit = defineEmits(['update', 'navigate', 'edit-item']);
 
 const cart = computed(() => props.items);
 const pendingRemoveIndex = ref(null);
@@ -84,6 +96,10 @@ const requestRemove = (index) => {
   pendingRemoveIndex.value = index;
 };
 
+const editItem = (index) => {
+  emit('edit-item', index);
+};
+
 const confirmRemove = () => {
   if (pendingRemoveIndex.value !== null) {
     emit('update', { index: pendingRemoveIndex.value, action: 'remove' });
@@ -101,6 +117,10 @@ const goToMenu = () => {
 
 const handleCheckout = () => {
   emit('navigate', 'checkout');
+};
+
+const clearCart = () => {
+  emit('update', { action: 'clear' });
 };
 </script>
 
@@ -263,6 +283,20 @@ const handleCheckout = () => {
   background-color: #ff5252;
 }
 
+.edit-btn {
+  background-color: #333;
+  color: white;
+  border: 1px solid #555;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.edit-btn:hover {
+  background-color: #444;
+}
+
 .cart-summary {
   background-color: rgba(51, 51, 51, 0.9);
   padding: 24px;
@@ -277,6 +311,18 @@ const handleCheckout = () => {
   color: #ff6b6b;
 }
 
+.cart-summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.primary-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .checkout-btn {
   background-color: #52c41a;
   color: white;
@@ -285,7 +331,6 @@ const handleCheckout = () => {
   font-size: 16px;
   border-radius: 8px;
   cursor: pointer;
-  margin-right: 12px;
   transition: background-color 0.3s ease;
   font-weight: bold;
 }
@@ -307,6 +352,22 @@ const handleCheckout = () => {
 
 .continue-shopping-btn:hover {
   background-color: #444;
+}
+
+.clear-cart-btn {
+  background-color: transparent;
+  color: #ddd;
+  border: 1px solid #666;
+  padding: 10px 20px;
+  font-size: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.clear-cart-btn:hover {
+  background-color: #3a3a3a;
+  color: #fff;
 }
 
 .confirm-backdrop {

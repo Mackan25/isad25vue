@@ -1,36 +1,32 @@
 <template>
   <div class="menu-page">
-    <div class="menu-section">
-      <h3 class="section-title">Pizzas</h3>
-      <div class="cards-container">
-        <FoodCard
-          v-for="(food, index) in pizzaItems"
-          :key="`pizza-${index}`"
-          :title="food.title"
-          :description="food.description"
-          :image="food.image"
-          :price="food.price"
-          :ingredients="food.ingredients"
-          @add-to-cart="addToCart"
-        />
-      </div>
+    <div class="floating-category-sidebar">
+      <button
+        v-for="tab in tabs"
+        :key="`sidebar-${tab.value}`"
+        class="category-btn"
+        :class="{ active: activeTab === tab.value }"
+        @click="setTab(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
     </div>
 
-    <div class="section-divider"></div>
-
-    <div class="menu-section">
-      <h3 class="section-title">Drinks</h3>
-      <div class="cards-container">
-        <FoodCard
-          v-for="(food, index) in drinkItems"
-          :key="`drink-${index}`"
-          :title="food.title"
-          :description="food.description"
-          :image="food.image"
-          :price="food.price"
-          :ingredients="food.ingredients"
-          @add-to-cart="addToCart"
-        />
+    <div class="menu-content">
+      <div class="menu-section">
+        <h3 class="section-title">{{ activeTabLabel }}</h3>
+        <div class="cards-container">
+          <FoodCard
+            v-for="(food, index) in activeItems"
+            :key="`${activeTab}-${index}`"
+            :title="food.title"
+            :description="food.description"
+            :image="food.image"
+            :price="food.price"
+            :ingredients="food.ingredients"
+            @select-item="openItemCustomization"
+          />
+        </div>
       </div>
     </div>
 
@@ -54,6 +50,15 @@ import scampiImg from '../img/scampi.png';
 import cocacolaImg from '../img/cocacola.png';
 import fantaImg from '../img/fanta.png';
 import waterImg from '../img/water.png';
+import garlicDipImg from '../img/garlicdip.png';
+import bearnaiseDipImg from '../img/bearnaisedip.png';
+import hotSauceDipImg from '../img/hotsaucedip.png';
+
+const tabs = [
+  { value: 'pizza', label: 'Pizzas' },
+  { value: 'drinks', label: 'Drinks' },
+  { value: 'dip', label: 'Dip' }
+];
 
 defineProps({
   cartCount: {
@@ -62,7 +67,8 @@ defineProps({
   }
 });
 
-const emit = defineEmits(['add-to-cart', 'navigate']);
+const emit = defineEmits(['select-item', 'navigate']);
+const activeTab = ref('pizza');
 
 const foods = ref([
   {
@@ -109,17 +115,17 @@ const foods = ref([
   },
   {
     title: 'Salati Pizza',
-    description: 'Classic pizza with tomato sauce, mozzarella, and salad.',
+    description: 'Classic pizza with tomato sauce, mozzarella, lettuce, tomato, and cucumber.',
     image: salatiImg,
     price: '120 kr',
-    ingredients: ['Tomato sauce', 'Mozzarella', 'Salad', 'Olive oil']
+    ingredients: ['Tomato sauce', 'Mozzarella', 'Lettuce', 'Tomato', 'Cucumber', 'Olive oil']
   },
   {
     title: 'Scampi Pizza',
-    description: 'Classic pizza with tomato sauce, mozzarella, and shrimps.',
+    description: 'Classic pizza with tomato sauce, mozzarella, parsley, and shrimps.',
     image: scampiImg,
     price: '120 kr',
-    ingredients: ['Tomato sauce', 'Mozzarella', 'Shrimps', 'Olive oil']
+    ingredients: ['Tomato sauce', 'Mozzarella', 'Parsley', 'Shrimps', 'Olive oil']
   },
   {
     title: 'Coca-Cola',
@@ -137,18 +143,55 @@ const foods = ref([
   },
   {
     title: 'Water',
-    description: 'Still tap water with ice.',
+    description: 'Tap water with ice.',
     image: waterImg,
-    price: '10 kr',
+    price: 'Free',
     ingredients: ['Ice']
+  },
+  {
+    title: 'Garlic Dip',
+    description: 'Creamy garlic dip.',
+    image: garlicDipImg,
+    price: '15 kr',
+    ingredients: ['Garlic', 'Yogurt', 'Herbs']
+  },
+  {
+    title: 'Bearnaise Dip',
+    description: 'Classic rich bearnaise dip.',
+    image: bearnaiseDipImg,
+    price: '15 kr',
+    ingredients: ['Butter', 'Tarragon', 'Egg yolk']
+  },
+  {
+    title: 'Hot Sauce Dip',
+    description: 'Spicy chili dip.',
+    image: hotSauceDipImg,
+    price: '15 kr',
+    ingredients: ['Chili', 'Vinegar', 'Spices']
   },
 ]);
 
 const pizzaItems = computed(() => foods.value.filter((item) => item.title.includes('Pizza')));
-const drinkItems = computed(() => foods.value.filter((item) => !item.title.includes('Pizza')));
+const drinkItems = computed(() => foods.value.filter((item) => ['Coca-Cola', 'Fanta', 'Water'].includes(item.title)));
+const dipItems = computed(() => foods.value.filter((item) => item.title.includes('Dip')));
 
-const addToCart = (item) => {
-  emit('add-to-cart', item);
+const activeItems = computed(() => {
+  if (activeTab.value === 'drinks') return drinkItems.value;
+  if (activeTab.value === 'dip') return dipItems.value;
+  return pizzaItems.value;
+});
+
+const activeTabLabel = computed(() => {
+  const tab = tabs.find((item) => item.value === activeTab.value);
+  return tab ? tab.label : 'Pizzas';
+});
+
+const setTab = (tab) => {
+  activeTab.value = tab;
+};
+
+const openItemCustomization = (item) => {
+  emit('select-item', item);
 };
 
 const goToCheckout = () => {
@@ -162,6 +205,45 @@ const goToCheckout = () => {
   z-index: 2;
 }
 
+.menu-content {
+  margin-left: 210px;
+}
+
+.floating-category-sidebar {
+  position: fixed;
+  left: 24px;
+  top: 50vh;
+  transform: translateY(-50%);
+  width: 170px;
+  background-color: rgba(51, 51, 51, 0.9);
+  border: 1px solid #444;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-btn {
+  background-color: #2a2a2a;
+  color: #fff;
+  border: 1px solid #555;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.category-btn:hover {
+  background-color: #383838;
+}
+
+.category-btn.active {
+  border-color: #ff6b6b;
+  background-color: rgba(255, 107, 107, 0.2);
+}
+
 .menu-section {
   margin-bottom: 28px;
 }
@@ -171,13 +253,6 @@ const goToCheckout = () => {
   font-size: 28px;
   margin: 0 0 12px 0;
   text-align: center;
-}
-
-.section-divider {
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.8);
-  margin: 8px auto 24px;
-  max-width: 900px;
 }
 
 .cards-container {
@@ -210,6 +285,27 @@ const goToCheckout = () => {
 }
 
 @media (max-width: 768px) {
+  .menu-page {
+    display: block;
+  }
+
+  .floating-category-sidebar {
+    position: static;
+    left: auto;
+    transform: none;
+    width: 100%;
+    flex-direction: row;
+    margin-bottom: 16px;
+  }
+
+  .menu-content {
+    margin-left: 0;
+  }
+
+  .category-btn {
+    flex: 1;
+  }
+
   .menu-actions {
     right: 16px;
     bottom: 16px;

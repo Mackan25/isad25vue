@@ -3,6 +3,7 @@
     <div class="header-content">
       <h1 class="title" @click="goHome">{{ title }}</h1>
       <div class="header-buttons">
+        <span v-if="userEmail" class="user-email">Logged in as{{ userEmail }}</span>
         <button class="login-btn" @click="goToLogin" title="Login">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="8" r="4"></circle>
@@ -40,6 +41,10 @@ const props = defineProps({
   menuOpen: {
     type: Boolean,
     default: false
+  },
+  userEmail: {
+    type: String,
+    default: ''
   }
 });
 
@@ -99,6 +104,15 @@ const emit = defineEmits(['toggle', 'cart-click', 'home-click', 'login-click']);
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.user-email {
+  color: #ddd;
+  font-size: 14px;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .login-btn {

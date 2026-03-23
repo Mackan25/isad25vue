@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Header from './components/Header.vue';
 import Sidebar from './components/Sidebar.vue';
 import HomePage from './components/HomePage.vue';
@@ -9,12 +9,18 @@ import CheckoutPage from './components/CheckoutPage.vue';
 import ContactPage from './components/ContactPage.vue';
 import OrderConfirmationPage from './components/OrderConfirmationPage.vue';
 import LoginPage from './components/LoginPage.vue';
+import ItemCustomizationPage from './components/ItemCustomizationPage.vue';
+import Footer from './components/Footer.vue';
 
 const sidebarOpen = ref(false);
 const currentPage = ref('home');
 const previousPage = ref(null);
 const cartItems = ref([]);
 const latestOrder = ref(null);
+const selectedItem = ref(null);
+const loggedInEmail = ref('');
+const editingCartIndex = ref(null);
+const customizationReturnPage = ref('menu');
 
 const cartItemCount = computed(() => {
   return cartItems.value.reduce((total, item) => total + (item.quantity || 0), 0);
@@ -36,17 +42,68 @@ const navigateTo = (page) => {
 };
 
 const addToCart = (item) => {
+  const itemBaseIngredients = [...(item.baseIngredients || item.ingredients || [])];
   const normalizedIngredients = [...(item.ingredients || [])].sort();
+  const normalizedSpecials = [...(item.specials || [])].sort();
+  const normalizedExtras = [...(item.extras || [])].sort();
   const existingItem = cartItems.value.find((cartItem) => {
     const cartIngredients = [...(cartItem.ingredients || [])].sort();
-    return cartItem.title === item.title && JSON.stringify(cartIngredients) === JSON.stringify(normalizedIngredients);
+    const cartSpecials = [...(cartItem.specials || [])].sort();
+    const cartExtras = [...(cartItem.extras || [])].sort();
+    return cartItem.title === item.title
+      && cartItem.price === item.price
+      && JSON.stringify(cartIngredients) === JSON.stringify(normalizedIngredients)
+      && JSON.stringify(cartSpecials) === JSON.stringify(normalizedSpecials)
+      && JSON.stringify(cartExtras) === JSON.stringify(normalizedExtras);
   });
 
+  const itemQuantity = item.quantity && item.quantity > 0 ? item.quantity : 1;
+
   if (existingItem) {
-    existingItem.quantity++;
+    existingItem.quantity += itemQuantity;
   } else {
-    cartItems.value.push({ ...item, ingredients: normalizedIngredients, quantity: 1 });
+    cartItems.value.push({
+      ...item,
+      baseIngredients: itemBaseIngredients,
+      ingredients: normalizedIngredients,
+      specials: normalizedSpecials,
+      extras: normalizedExtras,
+      quantity: itemQuantity
+    });
   }
+};
+
+const handleItemSelect = (item) => {
+  selectedItem.value = {
+    ...item,
+    baseIngredients: [...(item.baseIngredients || item.ingredients || [])]
+  };
+  editingCartIndex.value = null;
+  customizationReturnPage.value = 'menu';
+  navigateTo('customize-item');
+};
+
+const handleCartItemEdit = (index) => {
+  const currentItem = cartItems.value[index];
+  if (!currentItem) return;
+
+  selectedItem.value = {
+    ...currentItem,
+    baseIngredients: [...(currentItem.baseIngredients || currentItem.ingredients || [])]
+  };
+  editingCartIndex.value = index;
+  customizationReturnPage.value = 'cart';
+  navigateTo('customize-item');
+};
+
+const handleConfiguredAddToCart = (item) => {
+  if (editingCartIndex.value !== null) {
+    cartItems.value.splice(editingCartIndex.value, 1);
+    editingCartIndex.value = null;
+  }
+
+  addToCart(item);
+  navigateTo(customizationReturnPage.value);
 };
 
 const handleCartUpdate = ({ index, action }) => {
@@ -56,6 +113,8 @@ const handleCartUpdate = ({ index, action }) => {
     cartItems.value[index].quantity--;
   } else if (action === 'remove') {
     cartItems.value.splice(index, 1);
+  } else if (action === 'clear') {
+    cartItems.value = [];
   }
 };
 
@@ -87,19 +146,59 @@ const handleLoginBack = () => {
   }
   navigateTo('home');
 };
+
+const handleGoBack = () => {
+  closeSidebar();
+  if (previousPage.value) {
+    navigateTo(previousPage.value);
+    return;
+  }
+  navigateTo('home');
+};
+
+const handleLoginSuccess = (email) => {
+  loggedInEmail.value = email;
+};
+
+watch(currentPage, () => {
+  window.scrollTo({ top: 0, behavior: 'auto' });
+});
 </script>
 
 <template>
   <div class="app">
-    <Header title="Foodelicious" @toggle="toggleSidebar" @cart-click="handleCartClick" @home-click="handleHomeClick" @login-click="handleLoginClick" :cartCount="cartItemCount" :menuOpen="sidebarOpen" />
+    <Header
+      title="Foodelicious"
+      :userEmail="loggedInEmail"
+      @toggle="toggleSidebar"
+      @cart-click="handleCartClick"
+      @home-click="handleHomeClick"
+      @login-click="handleLoginClick"
+      :cartCount="cartItemCount"
+      :menuOpen="sidebarOpen"
+    />
     <Sidebar :isOpen="sidebarOpen" @close="closeSidebar" @navigate="navigateTo" />
     <HomePage v-if="currentPage === 'home'" @navigate="navigateTo" />
-    <MenuPage v-if="currentPage === 'menu'" :cartCount="cartItemCount" @add-to-cart="addToCart" @navigate="navigateTo" />
-    <CartPage v-if="currentPage === 'cart'" :items="cartItems" @update="handleCartUpdate" @navigate="navigateTo" />
+    <MenuPage v-if="currentPage === 'menu'" :cartCount="cartItemCount" @select-item="handleItemSelect" @navigate="navigateTo" />
+    <ItemCustomizationPage
+      v-if="currentPage === 'customize-item'"
+      :item="selectedItem"
+      :returnPage="customizationReturnPage"
+      @add-to-cart="handleConfiguredAddToCart"
+      @navigate="navigateTo"
+    />
+    <CartPage
+      v-if="currentPage === 'cart'"
+      :items="cartItems"
+      @edit-item="handleCartItemEdit"
+      @update="handleCartUpdate"
+      @navigate="navigateTo"
+    />
     <CheckoutPage v-if="currentPage === 'checkout'" :items="cartItems" @navigate="navigateTo" @confirm="handleOrderConfirm" />
-    <LoginPage v-if="currentPage === 'login'" @go-back="handleLoginBack" />
-    <ContactPage v-if="currentPage === 'contact'" />
+    <LoginPage v-if="currentPage === 'login'" @go-back="handleLoginBack" @login-success="handleLoginSuccess" />
+    <ContactPage v-if="currentPage === 'contact'" @go-back="handleGoBack" />
     <OrderConfirmationPage v-if="currentPage === 'confirmation'" :order="latestOrder" @navigate="navigateTo" />
+    <Footer @navigate="navigateTo" />
   </div>
 </template>
 
